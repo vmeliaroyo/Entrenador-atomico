@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Entrenador Atómico Mix</title>
+<style>
+:root{--primary:#4f46e5;--secondary:#312e81;--bg:#f1f5f9;--ok-bg:#dcfce7;--ok:#166534;--ko-bg:#fee2e2;--ko:#991b1b;--line:#cbd5e1}
+*{box-sizing:border-box}
+:root{--fs:1}
+html{font-size:calc(16px*var(--fs))}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:#334155;margin:0;padding:16px}
+.container{max-width:66rem;margin:0 auto;background:#fff;padding:26px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{color:var(--secondary);margin:0;font-size:1.6rem}
+.subtitle{color:#64748b;font-size:.9rem;margin:2px 0 14px}
+.lang{display:flex;border:2px solid var(--primary);border-radius:8px;overflow:hidden}
+.lang button{background:#fff;color:var(--primary);border-radius:0;padding:6px 14px}
+.lang button.on{background:var(--primary);color:#fff}
+.rules{display:flex;flex-wrap:wrap;gap:10px;background:#e0e7ff;border-left:5px solid var(--primary);padding:12px;border-radius:6px;margin-bottom:16px}
+.rule{background:#fff;padding:4px 12px;border-radius:14px;font-weight:600;color:var(--secondary);font-size:.85rem}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin:10px 0}
+th{background:var(--primary);color:#fff;padding:9px;border:1px solid var(--primary);font-size:.85rem}
+td{border:1px solid var(--line);padding:6px;text-align:center;height:2.75rem}
+input[type=text]{width:3.6rem;padding:.3rem;text-align:center;font-size:1rem;border:2px solid var(--line);border-radius:6px;font-weight:700}
+input[type=text]:focus-visible,button:focus-visible,select:focus-visible,input[type=number]:focus-visible{outline:3px solid #f59e0b;outline-offset:1px}
+input.correct{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+input.wrong{background:var(--ko-bg);border-color:var(--ko);color:var(--ko);border-style:dashed}
+button{padding:.6rem 1.1rem;font-size:.9rem;cursor:pointer;border:none;border-radius:6px;font-weight:600;color:#fff;background:var(--primary)}
+button:hover{filter:brightness(1.1)}
+.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.b-ok{background:#10b981}.b-sol{background:#64748b}
+#feedback{text-align:center;font-weight:700;min-height:24px}
+#score{text-align:center;font-size:.85rem;color:#64748b}
+.panel{border-top:2px dashed var(--line);margin-top:20px;padding-top:16px}
+.panel h2{font-size:1rem;color:var(--secondary);margin:0 0 10px}
+.opts{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;margin-bottom:10px}
+.opts label{display:flex;align-items:center;gap:6px;font-size:.92rem}
+input[type=number]{width:4rem;padding:.3rem;border:2px solid var(--line);border-radius:6px;font-size:1rem}
+.tip{font-size:.8rem;color:#64748b;margin:8px 0 0}
+sup{font-size:.7em}
+.tabs{display:flex;gap:8px;margin:0 0 14px}
+.tabs button{background:#e2e8f0;color:var(--secondary)}
+.tabs button.on{background:var(--primary);color:#fff}
+input.wide[type=text]{width:10.5rem}
+.hud{display:flex;justify-content:space-between;font-weight:700;color:var(--secondary);margin:8px 0 4px}
+.bar{height:.5rem;background:#e2e8f0;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:#10b981;transition:width .2s linear}
+.rk td,.rk th{height:auto;padding:6px}
+.big{font-size:1.2rem;font-weight:700;text-align:center;margin:12px 0}
+input.code{width:100%;max-width:32rem;padding:6px;font-family:monospace;border:2px solid var(--line);border-radius:6px}
+textarea{width:100%;max-width:32rem;height:3.5rem;border:2px solid var(--line);border-radius:6px;padding:6px;font-family:monospace}
+
+input[type=checkbox]{width:1.2em;height:1.2em}
+.a11y{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#f1f5f9;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:.9rem}
+.a11y button,.a11y select{padding:.35rem .7rem;font-size:.9rem}
+.a11y select{border:2px solid var(--line);border-radius:6px;background:#fff;color:#334155}
+.a11y label{display:flex;align-items:center;gap:6px;font-weight:600}
+.explain{background:#fff7ed;border-left:5px solid #f59e0b;padding:.6rem 1rem;margin:10px 0;border-radius:6px;text-align:left}
+.explain:empty{display:none}.explain h3{margin:.2rem 0;font-size:1rem}.explain ul{margin:.4rem 0;padding-left:1.3rem}.explain li{margin-bottom:.4rem}
+/* Temas de alto contraste */
+html[data-theme=hcd]{--hb:#000;--hf:#fff;--ha:#ffd400;--haf:#000;--hok:#003a00;--hokt:#8dff8d;--hko:#4a0000;--hkot:#ffb3b3}
+html[data-theme=hcl]{--hb:#fff;--hf:#000;--ha:#000;--haf:#fff;--hok:#fff;--hokt:#006400;--hko:#fff;--hkot:#a00000}
+html[data-theme]{--bg:var(--hb);--primary:var(--ha);--secondary:var(--hf);--line:var(--hf);--ok-bg:var(--hok);--ok:var(--hokt);--ko-bg:var(--hko);--ko:var(--hkot)}
+html[data-theme] body{background:var(--hb);color:var(--hf)}
+html[data-theme] .container{background:var(--hb);box-shadow:none;border:3px solid var(--hf)}
+html[data-theme] th{color:var(--haf)}
+html[data-theme] button{background:var(--ha);color:var(--haf);border:2px solid var(--hf)}
+html[data-theme] .lang button,html[data-theme] .tabs button{background:var(--hb);color:var(--hf)}
+html[data-theme] .lang button.on,html[data-theme] .tabs button.on{background:var(--ha);color:var(--haf)}
+html[data-theme] .rules,html[data-theme] .a11y,html[data-theme] .explain{background:var(--hb);border:2px solid var(--hf)}
+html[data-theme] .rules{border-left-width:8px}
+html[data-theme] .explain{border-left:8px solid var(--ha)}
+html[data-theme] .rule{background:var(--hb);color:var(--hf);border:1px solid var(--hf)}
+html[data-theme] .subtitle,html[data-theme] .tip,html[data-theme] #score{color:var(--hf)}
+html[data-theme] input[type=text],html[data-theme] input[type=number],html[data-theme] select,html[data-theme] textarea,html[data-theme] input.code{background:var(--hb);color:var(--hf);border:2px solid var(--hf)}
+html[data-theme] input.correct{background:var(--ok-bg);color:var(--ok);border:4px solid var(--ok)}
+html[data-theme] input.wrong{background:var(--ko-bg);color:var(--ko);border:4px dashed var(--ko)}
+html[data-theme] .bar{background:transparent;border:2px solid var(--hf)}
+html[data-theme] .bar i{background:var(--ha)}
+#print-section{display:none}
+@page{size:A4;margin:12mm}
+@media print{
+ html{font-size:16px!important}
+ html[data-theme] body,html[data-theme] .container{background:#fff!important;color:#000!important;border:none!important}
+ body{background:#fff;padding:0;font-size:12px}
+ .no-print{display:none!important}
+ .container{box-shadow:none;padding:0;max-width:none;border-radius:0}
+ #print-section{display:block}
+ .ph{display:flex;justify-content:space-between;gap:10px;font-size:12px;margin-bottom:4px}
+ .ph span{white-space:nowrap}
+ #print-section h1{font-size:18px;text-align:center;margin:8px 0;color:#000}
+ .psum{border:1px solid #000;padding:6px;margin:6px 0 8px;display:flex;justify-content:space-around;font-weight:700;background:#f3f3f3!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #print-section table{margin:0;table-layout:fixed}
+ #print-section thead{display:table-header-group}
+ #print-section tr{break-inside:avoid;page-break-inside:avoid}
+ #print-section th{background:#e5e5e5!important;color:#000;border:1px solid #000;padding:4px;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #print-section td{border:1px solid #000;height:9.5mm;padding:2px;font-size:12px}
+ #print-section th:first-child,#print-section td:first-child{width:7mm}
+ .pb{break-before:page;page-break-before:always}
+ .sol td{font-weight:600}
+ #print-section.ad{font-family:Arial,Helvetica,sans-serif}
+ #print-section.ad h1{font-size:28px}
+ #print-section.ad .ph,#print-section.ad .psum{font-size:18px}
+ #print-section.ad td{font-size:22px;font-weight:700;border:2px solid #000;height:15mm}
+ #print-section.ad th{font-size:18px;background:#000!important;color:#fff!important;border:2px solid #000}
+}
+</style>
+</head>
+<body>
+<div class="container">
+ <div class="no-print">
+  <div class="top">
+   <div>
+    <h1 data-i="title"></h1>
+    <div class="subtitle" data-i="sub"></div>
+   </div>
+   <div class="lang" role="group" aria-label="Idioma / Idioma">
+    <button id="l-es" onclick="setLang('es')">Castellano</button>
+    <button id="l-va" onclick="setLang('va')">Valencià</button>
+   </div>
+  </div>
+
+  <div class="rules">
+   <span class="rule">A = Z + n⁰</span><span class="rule">Z = p⁺</span><span class="rule">Carga = p⁺ − e⁻</span>
+  </div>
+
+  <div class="a11y" role="group" aria-labelledby="a11y-t">
+   <strong id="a11y-t" data-i="a11y"></strong>
+   <label><input type="checkbox" id="a-ad" onchange="adapted(this.checked)"><span data-i="adapt"></span></label>
+   <span><button id="fs-m" onclick="sizeStep(-1)">A−</button> <span id="fs-v"></span> <button id="fs-p" onclick="sizeStep(1)">A+</button></span>
+   <select id="a-th" onchange="setTheme(this.value)"></select>
+   <button id="a-snd" onclick="toggle('snd')"></button>
+   <button id="a-say" onclick="toggle('say')"></button>
+  </div>
+  <div class="tabs"><button id="tab-p" onclick="showTab('p')" data-i="tabP"></button><button id="tab-g" onclick="showTab('g')" data-i="tabG"></button></div>
+  <div id="view-practice">
+  <div class="opts" data-types="p"></div>
+  <div class="wrap"><table><thead id="head-i"></thead><tbody id="interactive-body"></tbody></table></div>
+  <div id="feedback" aria-live="polite"></div>
+  <div id="explain" class="explain" aria-live="polite"></div>
+  <div id="score"></div>
+  <div class="controls">
+   <button class="b-ok" onclick="checkAnswer()" data-i="check"></button>
+   <button class="b-sol" onclick="showSolution()" data-i="showSol"></button>
+   <button class="b-sol" onclick="readEx()" data-i="rd"></button>
+   <button onclick="newExercise()" data-i="next"></button>
+  </div>
+
+  <div class="panel">
+   <h2 data-i="pdfTitle"></h2>
+   <div class="opts" data-types="f"></div>
+   <div class="opts">
+    <label><span data-i="num"></span><input type="number" id="num" value="10" min="1" max="40"></label>
+    <label><input type="checkbox" id="pAd"><span data-i="pAd"></span></label>
+    <label><input type="checkbox" id="withSol" checked><span data-i="withSol"></span></label>
+    <button onclick="generatePDF()" data-i="gen"></button>
+   </div>
+   <p class="tip" data-i="tip"></p>
+  </div>
+  </div>
+  <div id="view-game" style="display:none">
+   <p class="tip" data-i="gHow"></p>
+   <div id="g-setup"><div class="opts" data-types="g"></div><div class="opts">
+    <label><span data-i="gName"></span><input type="text" id="g-name" maxlength="20" class="wide"></label>
+    <label><span data-i="gCode"></span><input type="text" id="g-code" maxlength="12" class="wide"></label>
+    <label><span data-i="gRounds"></span><input type="number" id="g-rounds" value="10" min="3" max="30"></label>
+    <label><span data-i="gTime"></span><select id="g-time"><option value="45">45 s</option><option value="60" selected>1 min</option><option value="90">1:30 min</option><option value="120">2 min</option></select></label>
+    <label><input type="checkbox" id="g-extra"><span data-i="gExtra"></span></label>
+    <button onclick="startGame()" data-i="gStart"></button>
+   </div></div>
+   <div id="g-cd" class="big" style="display:none;font-size:4rem"></div>
+   <div id="g-play" style="display:none">
+    <div class="hud"><span id="g-q"></span><span id="g-t"></span><span id="g-s"></span></div>
+    <div class="bar"><i id="g-bar"></i></div>
+    <div class="wrap"><table><thead id="g-head"></thead><tbody id="g-body"></tbody></table></div>
+    <div id="g-fb" class="big" aria-live="polite"></div>
+    <div class="controls"><button class="b-ok" id="g-send" onclick="submitQ(false)" data-i="gSend"></button>
+     <button class="b-sol" onclick="readEx(true)" data-i="rd"></button></div>
+   </div>
+   <div id="g-end" style="display:none">
+    <div class="big" id="g-final"></div>
+    <p class="tip" data-i="gCodeLbl"></p>
+    <input class="code" id="g-mycode" readonly onclick="this.select()"> <button onclick="copyCode()" data-i="gCopy"></button>
+    <div class="controls"><button onclick="nextPlayer()" data-i="gAgain"></button></div>
+   </div>
+   <div class="panel">
+    <h2 data-i="gRank"></h2>
+    <div class="opts"><select id="rk-filter" onchange="renderRank()"></select><button class="b-sol" onclick="clearRank()" data-i="gClear"></button></div>
+    <div class="wrap"><table class="rk"><thead id="rk-head"></thead><tbody id="rk-body"></tbody></table></div>
+    <h2 data-i="gImp"></h2>
+    <textarea id="rk-in"></textarea><br><button onclick="addCodes()" data-i="gAdd"></button> <span id="rk-msg"></span>
+    <p class="tip" data-i="gNote"></p>
+   </div>
+  </div>
+ </div>
+ <div id="print-section"></div>
+</div>
+
+<script>
+const T={
+es:{title:"⚛️ Entrenador Atómico “Mix”",sub:"Ejercicios combinados de deducción (Z, p⁺, e⁻ y carga)",check:"✅ Comprobar",showSol:"👁️ Ver solución",next:"🔄 Siguiente",
+ types:"Tipos de ejercicio",an:"Aniones",ca:"Cationes",ne:"Átomos neutros",pdfTitle:"Ficha para imprimir / PDF",num:"Nº de ejercicios ",withSol:"Incluir solucionario (en hoja aparte)",gen:"🖨️ Generar PDF",
+ tip:"En el diálogo de impresión elige «Guardar como PDF». Para repartir solo la ficha, imprime únicamente la página 1 (o las páginas de la ficha).",
+ ok:"¡Excelente! Todo correcto.",ko:"Hay errores. Revisa los campos en rojo.",hits:"Aciertos",of:"de",
+ sheet:"Ficha: Estructura atómica e iones",solT:"Solucionario",name:"Nombre",group:"Curso / Grupo",date:"Fecha",subj:"Física y Química 3º ESO",
+ cols:["Nombre","Símbolo","Z","A","p⁺","n⁰","e⁻","Carga"],charge:"Carga = p⁺ − e⁻",
+ a11y:"Accesibilidad:",adapt:"Modo adaptado (baja visión)",fsm:"Reducir texto",fsp:"Aumentar texto",th:"Contraste",thN:"Colores normales",thD:"Alto contraste: amarillo sobre negro",thL:"Alto contraste: negro sobre blanco",
+ snd:"Sonido",say:"Voz",on:"sí",off:"no",yours:"Tu respuesta",blank:"sin responder",fix:"Así se corrige",how:"Así se resuelve",cg:"carga",
+ hc:"Es un catión: ha perdido electrones, así que tiene menos e⁻ que p⁺.",ha:"Es un anión: ha ganado electrones, así que tiene más e⁻ que p⁺.",hn:"Es un átomo neutro: tiene los mismos e⁻ que p⁺.",
+ zt:(n,z)=>`Z = ${z}: es el número atómico de ${n} en la tabla periódica. Además, Z = p⁺.`,rd:"🔈 Leer ejercicio",
+ hz:{p:"Z = p⁺. El número atómico es igual al número de protones.",an:"Z = A − n⁰. Resta al número másico los neutrones.",e:"Z = p⁺ = e⁻ + carga. Suma a los electrones la carga del ion (mírala en el símbolo)."},
+ hp:{z:"Los protones coinciden con el número atómico: p⁺ = Z.",e:"p⁺ = e⁻ + carga. Suma a los electrones la carga del ion (mírala en el símbolo); en un átomo neutro son iguales.",an:"p⁺ = Z = A − n⁰. Resta al número másico los neutrones."},
+ shz:{p:"Es igual al número de protones.",an:"Resta al número másico los neutrones.",e:"Suma a los electrones la carga del ion, que está en el símbolo."},
+ shp:{z:"Coinciden con el número atómico.",e:"Suma a los electrones la carga del ion, que está en el símbolo. En un átomo neutro son iguales.",an:"Resta al número másico los neutrones."},
+ h:{z:"Busca el elemento en la tabla periódica: su número atómico es Z.",p:"Los protones coinciden con el número atómico: p⁺ = Z.",a:"A = Z + n⁰. Suma el número atómico y los neutrones.",n:"n⁰ = A − Z. Resta al número másico el número atómico.",e:"e⁻ = p⁺ − carga. Parte de los protones y ten en cuenta la carga del ion.",c:"Carga = p⁺ − e⁻. Compara los protones con los electrones."},
+ sh:{z:"Búscalo en la tabla periódica.",p:"Coinciden con el número atómico.",a:"Suma el número atómico y los neutrones.",n:"Resta al número másico el número atómico.",e:"Parte de los protones y ten en cuenta la carga del ion.",c:"Compara los protones con los electrones: si hay más protones es positiva y si hay más electrones, negativa."},
+ sl:{z:"número atómico",p:"protones",a:"número másico",n:"neutrones",e:"electrones",c:"carga"},
+ sw:{p:"más",m:"menos",z:"cero",eq:"igual a",same:"igual que el número atómico",eqp:"igual que los protones",cg:"la carga",that:"que es"},
+ shc:"Es un catión: ha perdido electrones, así que tiene menos electrones que protones.",sha:"Es un anión: ha ganado electrones, así que tiene más electrones que protones.",shn:"Es un átomo neutro: tiene los mismos electrones que protones.",
+ sOk:"Correcto",sKo:"Incorrecto",sPts:"puntos",sStreak:"racha de",sIc:"Es un catión con carga más",sIa:"Es un anión con carga menos",sIn:"Es un átomo neutro",sData:"Datos",sCalc:"Calcula",
+ gExtra:"Tiempo extra (+50 %)",pAd:"Versión adaptada: letra grande, alto contraste y apaisada",
+ elems:"Elementos:",rep:"Representativos (bloques s y p)",tra:"Transición (1.ª serie, Pd, Ag, Cd, Pt, Au, Hg)",
+ tabP:"Práctica",tabG:"🏆 Juego",gHow:"Mismo código y mismos ajustes = mismos ejercicios. Para jugar a la vez, que todos pongan el mismo código y pulsen Empezar al mismo tiempo. 10 puntos por casilla correcta, más bonus por rapidez y por racha de filas perfectas.",
+ gName:"Jugador ",gCode:"Código del reto ",gRounds:"Ejercicios ",gTime:"Segundos por ejercicio ",gStart:"▶️ Empezar",gQ:"Ejercicio",gSend:"Enviar",gPts:"pts",gTimeUp:"¡Tiempo!",
+ gFinal:"¡Partida terminada!",gCodeLbl:"Tu código de resultado (pásalo a quien lleve la clasificación en otro dispositivo):",gCopy:"Copiar",gAgain:"Siguiente jugador",
+ gRank:"Clasificación",gAll:"Todos los retos",gClear:"Borrar clasificación",gSure:"¿Borrar toda la clasificación de este navegador?",gImp:"Añadir resultados de otros dispositivos (pega uno o varios códigos)",gAdd:"Añadir",
+ gBad:"código no válido",gDup:"ya estaba",gOk:"añadidos",gNote:"La clasificación se guarda en este navegador. Es un juego de clase: el código no impide hacer trampas.",
+ rk:["#","Jugador","Puntos","Tiempo","Reto"]},
+va:{title:"⚛️ Entrenador Atòmic «Mix»",sub:"Exercicis combinats de deducció (Z, p⁺, e⁻ i càrrega)",check:"✅ Comprovar",showSol:"👁️ Veure solució",next:"🔄 Següent",
+ types:"Tipus d'exercici",an:"Anions",ca:"Cations",ne:"Àtoms neutres",pdfTitle:"Fitxa per a imprimir / PDF",num:"Nre. d'exercicis ",withSol:"Inclou el solucionari (en full a part)",gen:"🖨️ Generar PDF",
+ tip:"Al diàleg d'impressió tria «Desa com a PDF». Per a repartir només la fitxa, imprimeix únicament la pàgina 1 (o les pàgines de la fitxa).",
+ ok:"Excel·lent! Tot correcte.",ko:"Hi ha errors. Revisa els camps en roig.",hits:"Encerts",of:"de",
+ sheet:"Fitxa: Estructura atòmica i ions",solT:"Solucionari",name:"Nom",group:"Curs / Grup",date:"Data",subj:"Física i Química 3r ESO",
+ cols:["Nom","Símbol","Z","A","p⁺","n⁰","e⁻","Càrrega"],charge:"Càrrega = p⁺ − e⁻",
+ a11y:"Accessibilitat:",adapt:"Mode adaptat (baixa visió)",fsm:"Reduir text",fsp:"Augmentar text",th:"Contrast",thN:"Colors normals",thD:"Alt contrast: groc sobre negre",thL:"Alt contrast: negre sobre blanc",
+ snd:"So",say:"Veu",on:"sí",off:"no",yours:"La teua resposta",blank:"sense respondre",fix:"Així es corregix",how:"Així es resol",cg:"càrrega",
+ hc:"És un catió: ha perdut electrons, així que té menys e⁻ que p⁺.",ha:"És un anió: ha guanyat electrons, així que té més e⁻ que p⁺.",hn:"És un àtom neutre: té els mateixos e⁻ que p⁺.",
+ zt:(n,z)=>`Z = ${z}: és el número atòmic de ${n} a la taula periòdica. A més, Z = p⁺.`,rd:"🔈 Llegir exercici",
+ hz:{p:"Z = p⁺. El número atòmic és igual al nombre de protons.",an:"Z = A − n⁰. Resta al número màssic els neutrons.",e:"Z = p⁺ = e⁻ + càrrega. Suma als electrons la càrrega de l'ió (mira-la al símbol)."},
+ hp:{z:"Els protons coincidixen amb el número atòmic: p⁺ = Z.",e:"p⁺ = e⁻ + càrrega. Suma als electrons la càrrega de l'ió (mira-la al símbol); en un àtom neutre són iguals.",an:"p⁺ = Z = A − n⁰. Resta al número màssic els neutrons."},
+ shz:{p:"És igual al nombre de protons.",an:"Resta al número màssic els neutrons.",e:"Suma als electrons la càrrega de l'ió, que està al símbol."},
+ shp:{z:"Coincidixen amb el número atòmic.",e:"Suma als electrons la càrrega de l'ió, que està al símbol. En un àtom neutre són iguals.",an:"Resta al número màssic els neutrons."},
+ h:{z:"Busca l'element a la taula periòdica: el seu número atòmic és Z.",p:"Els protons coincidixen amb el número atòmic: p⁺ = Z.",a:"A = Z + n⁰. Suma el número atòmic i els neutrons.",n:"n⁰ = A − Z. Resta al número màssic el número atòmic.",e:"e⁻ = p⁺ − càrrega. Parteix dels protons i tin en compte la càrrega de l'ió.",c:"Càrrega = p⁺ − e⁻. Compara els protons amb els electrons."},
+ sh:{z:"Busca'l a la taula periòdica.",p:"Coincidixen amb el número atòmic.",a:"Suma el número atòmic i els neutrons.",n:"Resta al número màssic el número atòmic.",e:"Parteix dels protons i tin en compte la càrrega de l'ió.",c:"Compara els protons amb els electrons: si hi ha més protons és positiva, i si hi ha més electrons, negativa."},
+ sl:{z:"número atòmic",p:"protons",a:"número màssic",n:"neutrons",e:"electrons",c:"càrrega"},
+ sw:{p:"més",m:"menys",z:"zero",eq:"igual a",same:"igual que el número atòmic",eqp:"igual que els protons",cg:"la càrrega",that:"que és"},
+ shc:"És un catió: ha perdut electrons, així que té menys electrons que protons.",sha:"És un anió: ha guanyat electrons, així que té més electrons que protons.",shn:"És un àtom neutre: té els mateixos electrons que protons.",
+ sOk:"Correcte",sKo:"Incorrecte",sPts:"punts",sStreak:"ratxa de",sIc:"És un catió amb càrrega més",sIa:"És un anió amb càrrega menys",sIn:"És un àtom neutre",sData:"Dades",sCalc:"Calcula",
+ gExtra:"Temps extra (+50 %)",pAd:"Versió adaptada: lletra gran, alt contrast i apaïsada",
+ elems:"Elements:",rep:"Representatius (blocs s i p)",tra:"Transició (1a sèrie, Pd, Ag, Cd, Pt, Au, Hg)",
+ tabP:"Pràctica",tabG:"🏆 Joc",gHow:"Mateix codi i mateixos ajustos = mateixos exercicis. Per a jugar alhora, que tots posen el mateix codi i polsen Començar al mateix temps. 10 punts per casella correcta, més bonus per rapidesa i per ratxa de files perfectes.",
+ gName:"Jugador ",gCode:"Codi del repte ",gRounds:"Exercicis ",gTime:"Segons per exercici ",gStart:"▶️ Començar",gQ:"Exercici",gSend:"Enviar",gPts:"pts",gTimeUp:"Temps!",
+ gFinal:"Partida acabada!",gCodeLbl:"El teu codi de resultat (passa'l a qui porte la classificació en un altre dispositiu):",gCopy:"Copiar",gAgain:"Següent jugador",
+ gRank:"Classificació",gAll:"Tots els reptes",gClear:"Esborrar classificació",gSure:"Esborrar tota la classificació d'este navegador?",gImp:"Afig resultats d'altres dispositius (apega un o diversos codis)",gAdd:"Afegir",
+ gBad:"codi no vàlid",gDup:"ja hi era",gOk:"afegits",gNote:"La classificació es guarda en este navegador. És un joc de classe: el codi no impedix fer trampes.",
+ rk:["#","Jugador","Punts","Temps","Repte"]}
+};
+// [Z, símbolo, castellano, valencià, A, cargas habituales, bloque: R = representativo (s y p), T = transición]
+const EL=[
+[1,"H","Hidrógeno","Hidrogen",1,[1],"R"],[2,"He","Helio","Heli",4,[],"R"],
+[3,"Li","Litio","Liti",7,[1],"R"],[4,"Be","Berilio","Beril·li",9,[2],"R"],[5,"B","Boro","Bor",11,[],"R"],[6,"C","Carbono","Carboni",12,[],"R"],
+[7,"N","Nitrógeno","Nitrogen",14,[-3],"R"],[8,"O","Oxígeno","Oxigen",16,[-2],"R"],[9,"F","Flúor","Fluor",19,[-1],"R"],[10,"Ne","Neón","Neó",20,[],"R"],
+[11,"Na","Sodio","Sodi",23,[1],"R"],[12,"Mg","Magnesio","Magnesi",24,[2],"R"],[13,"Al","Aluminio","Alumini",27,[3],"R"],[14,"Si","Silicio","Silici",28,[],"R"],
+[15,"P","Fósforo","Fòsfor",31,[-3],"R"],[16,"S","Azufre","Sofre",32,[-2],"R"],[17,"Cl","Cloro","Clor",35,[-1],"R"],[18,"Ar","Argón","Argó",40,[],"R"],
+[19,"K","Potasio","Potassi",39,[1],"R"],[20,"Ca","Calcio","Calci",40,[2],"R"],
+[21,"Sc","Escandio","Escandi",45,[3],"T"],[22,"Ti","Titanio","Titani",48,[2,4],"T"],[23,"V","Vanadio","Vanadi",51,[2,3],"T"],[24,"Cr","Cromo","Crom",52,[2,3],"T"],
+[25,"Mn","Manganeso","Manganés",55,[2,4],"T"],[26,"Fe","Hierro","Ferro",56,[2,3],"T"],[27,"Co","Cobalto","Cobalt",59,[2,3],"T"],[28,"Ni","Níquel","Níquel",59,[2],"T"],
+[29,"Cu","Cobre","Coure",64,[1,2],"T"],[30,"Zn","Cinc","Zinc",65,[2],"T"],
+[31,"Ga","Galio","Gal·li",70,[3],"R"],[32,"Ge","Germanio","Germani",73,[],"R"],[33,"As","Arsénico","Arsènic",75,[-3],"R"],[34,"Se","Selenio","Seleni",79,[-2],"R"],
+[35,"Br","Bromo","Brom",80,[-1],"R"],[36,"Kr","Kriptón","Criptó",84,[],"R"],[37,"Rb","Rubidio","Rubidi",85,[1],"R"],[38,"Sr","Estroncio","Estronci",88,[2],"R"],
+[46,"Pd","Paladio","Pal·ladi",106,[2,4],"T"],[47,"Ag","Plata","Plata",108,[1],"T"],[48,"Cd","Cadmio","Cadmi",112,[2],"T"],
+[49,"In","Indio","Indi",115,[3],"R"],[50,"Sn","Estaño","Estany",119,[2,4],"R"],[51,"Sb","Antimonio","Antimoni",122,[3],"R"],[52,"Te","Telurio","Tel·luri",128,[-2],"R"],
+[53,"I","Yodo","Iode",127,[-1],"R"],[54,"Xe","Xenón","Xenó",131,[],"R"],[55,"Cs","Cesio","Cesi",133,[1],"R"],[56,"Ba","Bario","Bari",137,[2],"R"],
+[78,"Pt","Platino","Platí",195,[2,4],"T"],[79,"Au","Oro","Or",197,[1,3],"T"],[80,"Hg","Mercurio","Mercuri",201,[2],"T"],
+[81,"Tl","Talio","Tal·li",204,[1,3],"R"],[82,"Pb","Plomo","Plom",207,[2,4],"R"],[83,"Bi","Bismuto","Bismut",209,[3],"R"],[84,"Po","Polonio","Poloni",209,[],"R"],
+[85,"At","Astato","Àstat",210,[-1],"R"],[86,"Rn","Radón","Radó",222,[],"R"],[87,"Fr","Francio","Franci",223,[1],"R"],[88,"Ra","Radio","Radi",226,[2],"R"]
+].map(([z,s,es,va,a,c,b])=>({z,s,n:[es,va],a,c,b}));
+const db={aniones:EL.filter(e=>e.c.some(x=>x<0)),cationes:EL.filter(e=>e.c.some(x=>x>0)),neutros:EL};
+// Datos visibles en cada tipo de ejercicio (además de nombre y símbolo, que siempre se ven)
+const strategies=[["e","a","n"],["z","n"],["p","a"],["z","a","e"]];
+const KEYS=["z","a","p","n","e","c"];
+let lang="es",cur=null,hits=0,tries=0,rnd=Math.random,G={run:false};
+
+try{const s=localStorage.getItem("atom-lang");if(s==="es"||s==="va")lang=s}catch(e){}
+
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const sym=(s,c)=>c===0?s:`${s}<sup>${Math.abs(c)===1?"":Math.abs(c)}${c>0?"+":"−"}</sup>`;
+const fmtC=c=>c>0?"+"+c:c<0?"−"+Math.abs(c):"0";
+
+function cats(px){
+ const all=["aniones","cationes","neutros"],el=k=>document.getElementById(`t-${px}-${k}`);
+ let c=all.filter(k=>el(k).checked);
+ if(!c.length){c=all;c.forEach(k=>el(k).checked=true)}
+ return c;
+}
+function blocks(px){
+ const el=k=>document.getElementById(`b-${px}-${k}`);
+ let b=["R","T"].filter(k=>el(k).checked);
+ if(!b.length){b=["R","T"];b.forEach(k=>el(k).checked=true)}
+ return b;
+}
+function buildTypes(){
+ document.querySelectorAll("[data-types]").forEach(box=>{const px=box.dataset.types;
+  box.innerHTML='<strong data-i="types"></strong>'+[["aniones","an"],["cationes","ca"],["neutros","ne"]].map(([k,i])=>`<label><input type="checkbox" id="t-${px}-${k}" checked><span data-i="${i}"></span></label>`).join("")
+   +'<strong data-i="elems"></strong>'+[["R","rep"],["T","tra"]].map(([k,i])=>`<label><input type="checkbox" id="b-${px}-${k}" checked><span data-i="${i}"></span></label>`).join("");
+  if(px==="p")box.addEventListener("change",newExercise)});
+}
+function createSet(total,forced,bl){
+ bl=bl||blocks("p");
+ const pool=k=>db[k].filter(e=>bl.includes(e.b));
+ let cs=(forced||cats("p")).filter(k=>pool(k).length);
+ if(!cs.length)cs=["neutros"];
+ const w={aniones:.3,cationes:.3,neutros:.4},bags={},out=[],tw=cs.reduce((a,k)=>a+w[k],0);
+ for(let i=0;i<total;i++){
+  let r=rnd()*tw,cat=cs[cs.length-1];
+  for(const k of cs){if((r-=w[k])<0){cat=k;break}}
+  if(!bags[cat]||!bags[cat].length)bags[cat]=shuffle(pool(cat));
+  const el=bags[cat].pop();
+  const opts=el.c.filter(x=>cat==="aniones"?x<0:x>0),c=cat==="neutros"?0:opts[Math.floor(rnd()*opts.length)];
+  out.push({nm:el.n,s:sym(el.s,c),z:el.z,a:el.a,p:el.z,n:el.a-el.z,e:el.z-c,c,show:strategies[Math.floor(rnd()*strategies.length)]});
+ }
+ return out;
+}
+const headRow=(num)=>"<tr>"+(num?"<th>#</th>":"")+T[lang].cols.map(c=>`<th>${c}</th>`).join("")+"</tr>";
+
+// mode: "play" (inputs), "blank" (ficha), "sol" (solucionario)
+function createRow(d,mode,idx){
+ let h="<tr>"+(idx?`<td>${idx}</td>`:"");
+ h+=`<td>${d.nm[lang==="es"?0:1]}</td><td>${d.s}</td>`;
+ KEYS.forEach(k=>{
+  const v=k==="c"?fmtC(d.c):d[k],vis=d.show.includes(k);
+  if(mode==="sol"||vis)h+=`<td>${v}</td>`;
+  else if(mode==="play")h+=`<td><input type="text" autocomplete="off" aria-label="${LAB(k)}" data-k="${k}" data-correct="${d[k]}"></td>`;
+  else h+="<td></td>";
+ });
+ return h+"</tr>";
+}
+
+function render(){
+ document.documentElement.lang=lang==="es"?"es":"ca";
+ document.querySelectorAll("[data-i]").forEach(el=>el.textContent=T[lang][el.dataset.i]);
+ document.getElementById("l-es").classList.toggle("on",lang==="es");
+ document.getElementById("l-va").classList.toggle("on",lang==="va");
+ document.getElementById("head-i").innerHTML=headRow(false);
+ document.querySelector(".rules .rule:last-child").textContent=T[lang].charge;
+ document.getElementById("feedback").textContent="";
+ if(cur)document.getElementById("interactive-body").innerHTML=createRow(cur,"play");
+ score();
+ $("explain").innerHTML="";a11yUI();
+ $("g-head").innerHTML=headRow(false);renderRank();if(G.run){drawQ();updHud()}
+}
+function setLang(l){lang=l;try{localStorage.setItem("atom-lang",l)}catch(e){}render()}
+function score(){document.getElementById("score").textContent=tries?`${T[lang].hits}: ${hits} ${T[lang].of} ${tries}`:""}
+
+function newExercise(){cur=createSet(1,cats("p"),blocks("p"))[0];render()}
+const num=s=>parseInt(String(s).trim().replace("−","-").replace("+",""),10);
+function checkAnswer(){
+ let err=0;const bad=[];
+ document.querySelectorAll("#interactive-body input").forEach(i=>{
+  const ok=i.value.trim()!==""&&num(i.value)===parseInt(i.dataset.correct,10);
+  i.classList.toggle("correct",ok);i.classList.toggle("wrong",!ok);if(!ok){err++;bad.push({k:i.dataset.k,v:i.value.trim()})}
+ });
+ tries++;if(!err)hits++;score();
+ const msg=T[lang].ko,ok=T[lang].ok;
+ $("feedback").textContent=err?"✖ "+msg:"✔ "+ok;
+ const ex=explain(cur,bad,false);beep(!err);say(err?msg+" "+ex:ok);
+}
+function showSolution(){
+ const all=[];
+ document.querySelectorAll("#interactive-body input").forEach(i=>{i.value=i.dataset.correct;i.classList.remove("wrong");i.classList.add("correct");all.push({k:i.dataset.k,v:""})});
+ $("feedback").textContent="";say(explain(cur,all,true));
+}
+
+function generatePDF(){
+ const t=T[lang];
+ let n=parseInt(document.getElementById("num").value,10);
+ n=Math.max(1,Math.min(40,isNaN(n)?10:n));document.getElementById("num").value=n;
+ const data=createSet(n,cats("f"),blocks("f"));
+ const rows=m=>data.map((d,i)=>createRow(d,m,i+1)).join("");
+ const head=`<div class="ph"><span>${t.name}: ______________________________</span><span>${t.group}: ____________</span><span>${t.date}: ____________</span></div>`;
+ const sum=`<div class="psum"><span>A = Z + n⁰</span><span>Z = p⁺</span><span>${t.charge}</span></div>`;
+ const tbl=(m,c)=>`<table class="${c}"><thead>${headRow(true)}</thead><tbody>${rows(m)}</tbody></table>`;
+ let html=`${head}<div style="text-align:right;font-size:11px">${t.subj}</div><h1>${t.sheet}</h1>${sum}${tbl("blank","")}`;
+ if(document.getElementById("withSol").checked)
+  html+=`<div class="pb"></div><div class="ph"><span>${t.subj}</span></div><h1>${t.solT}</h1>${tbl("sol","sol")}`;
+ const ad=$("pAd").checked;
+ $("print-section").className=ad?"ad":"";
+ let st=$("pg");if(!st){st=document.createElement("style");st.id="pg";document.head.appendChild(st)}
+ st.textContent=`@page{size:A4 ${ad?"landscape":"portrait"};margin:12mm}`;
+ document.getElementById("print-section").innerHTML=html;
+ window.print();
+}
+
+/* ===== MODO JUEGO ===== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const chal=e=>`${e.c} · ${e.r} · ${e.y} · ${e.l} s`;
+function showTab(v){$("view-practice").style.display=v==="p"?"":"none";$("view-game").style.display=v==="g"?"":"none";$("tab-p").classList.toggle("on",v==="p");$("tab-g").classList.toggle("on",v==="g")}
+function seeded(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}let a=h>>>0;
+ return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const sig=s=>{let h=7;for(const ch of s)h=(h*31+ch.charCodeAt(0))%1000003;return(h*7919%1000003).toString(36)};
+let RANK=[];try{RANK=JSON.parse(localStorage.getItem("atom-rank"))||[]}catch(e){}
+const saveRank=()=>{try{localStorage.setItem("atom-rank",JSON.stringify(RANK))}catch(e){}};
+function makeCode(e){const p=[e.n.replace(/\|/g,"/"),e.s,e.t,e.c,e.r,e.y,e.l].join("|");return btoa(unescape(encodeURIComponent(p+"|"+sig(p))))}
+function readCode(x){try{const a=decodeURIComponent(escape(atob(x))).split("|"),k=a.pop();if(a.length!==7||sig(a.join("|"))!==k)return null;const e={n:a[0],s:+a[1],t:+a[2],c:a[3],r:+a[4],y:a[5],l:+a[6]};return/^[ACN]{1,3}-[RT]{1,2}$/.test(e.y)&&[e.s,e.t,e.r,e.l].every(Number.isFinite)?e:null}catch(e){return null}}
+
+function startGame(){
+ const name=$("g-name").value.trim();if(!name){$("g-name").focus();return}
+ const code=$("g-code").value.trim().toUpperCase()||rnd().toString(36).slice(2,6).toUpperCase();$("g-code").value=code;
+ const r=Math.max(3,Math.min(30,parseInt($("g-rounds").value)||10)),base=parseInt($("g-time").value)||60,lim=$("g-extra").checked?Math.round(base*1.5):base;
+ const ct=cats("g"),bl=blocks("g"),y=ct.map(k=>k[0].toUpperCase()).join("")+"-"+bl.join("");
+ rnd=seeded(code+"|"+r+"|"+y);const data=createSet(r,ct,bl);rnd=Math.random;
+ G={run:false,name,code,r,y,base,lim,data,i:-1,score:0,tt:0,streak:0};
+ $("g-setup").style.display="none";$("g-end").style.display="none";
+ let n=3;const cd=$("g-cd");cd.style.display="";cd.textContent=n;
+ G.iv=setInterval(()=>{n--;if(n>0)cd.textContent=n;else{clearInterval(G.iv);cd.style.display="none";G.run=true;$("g-play").style.display="";nextQ()}},1000);
+}
+function drawQ(fresh){
+ const vals=[...document.querySelectorAll("#g-body input")].map(i=>i.value);
+ $("g-body").innerHTML=createRow(G.data[G.i],"play");
+ document.querySelectorAll("#g-body input").forEach((inp,k)=>{if(!fresh)inp.value=vals[k]||""});
+}
+function updHud(){$("g-q").textContent=`${T[lang].gQ} ${Math.min(G.i+1,G.r)}/${G.r}`;$("g-s").textContent=`${G.score} ${T[lang].gPts}`}
+function nextQ(){
+ G.i++;if(G.i>=G.r)return endGame();
+ G.busy=false;G.q0=Date.now();$("g-fb").textContent="";$("g-send").disabled=false;drawQ(true);
+ const f=document.querySelector("#g-body input");if(f)f.focus();
+ clearInterval(G.iv);G.iv=setInterval(tick,200);updHud();tick();
+}
+function tick(){
+ const rem=G.lim-(Date.now()-G.q0)/1000;
+ $("g-t").textContent="⏱ "+Math.max(0,Math.ceil(rem))+" s";$("g-bar").style.width=Math.max(0,rem/G.lim*100)+"%";
+ if(rem<=0)submitQ(true);
+}
+function submitQ(timeout){
+ if(!G.run||G.busy)return;G.busy=true;clearInterval(G.iv);
+ const used=Math.min(G.lim,(Date.now()-G.q0)/1000);G.tt+=used;
+ const ins=[...document.querySelectorAll("#g-body input")];let ok=0;
+ ins.forEach(i=>{const good=i.value.trim()!==""&&num(i.value)===parseInt(i.dataset.correct,10);if(good)ok++;
+  i.classList.add(good?"correct":"wrong");if(!good)i.value=i.dataset.correct;i.disabled=true});
+ const all=ok===ins.length;G.streak=all?G.streak+1:0;
+ const pts=ok*10+(all?Math.round((G.lim-used)/G.lim*10)+Math.min(10,(G.streak-1)*2):0);
+ G.score+=pts;updHud();$("g-send").disabled=true;
+ const fb=(all?"✔ ":"✖ ")+(timeout?T[lang].gTimeUp+" ":"")+"+"+pts+(G.streak>1?" 🔥"+G.streak:"");
+ $("g-fb").textContent=fb;beep(all);
+ say(`${all?T[lang].sOk:T[lang].sKo}, ${pts} ${T[lang].sPts}`+(timeout?". "+T[lang].gTimeUp:"")+(G.streak>1?`, ${T[lang].sStreak} ${G.streak}`:""));
+ setTimeout(nextQ,1400);
+}
+function endGame(){
+ G.run=false;clearInterval(G.iv);
+ const e={n:G.name,s:G.score,t:Math.round(G.tt),c:G.code,r:G.r,y:G.y,l:G.base},k=makeCode(e);
+ RANK.push({...e,k});saveRank();
+ $("g-play").style.display="none";$("g-end").style.display="";
+ $("g-final").textContent=`${T[lang].gFinal} ${e.n}: ${e.s} ${T[lang].gPts} · ${e.t} s`;$("g-mycode").value=k;
+ renderRank(chal(e));
+ say(`${T[lang].gFinal} ${e.n}: ${e.s} ${T[lang].sPts}`);
+}
+function nextPlayer(){$("g-end").style.display="none";$("g-setup").style.display="";$("g-name").value="";$("g-name").focus()}
+function copyCode(){const i=$("g-mycode");i.select();try{navigator.clipboard.writeText(i.value).catch(()=>{})}catch(e){}}
+function renderRank(pref){
+ const t=T[lang],sel=$("rk-filter"),cur=pref||sel.value,chals=[...new Set(RANK.map(chal))];
+ sel.innerHTML=`<option value="">${t.gAll}</option>`+chals.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");
+ sel.value=chals.includes(cur)?cur:"";
+ $("rk-head").innerHTML="<tr>"+t.rk.map(c=>`<th>${c}</th>`).join("")+"</tr>";
+ const medal=["🥇","🥈","🥉"];
+ $("rk-body").innerHTML=RANK.filter(x=>!sel.value||chal(x)===sel.value).sort((a,b)=>b.s-a.s||a.t-b.t)
+  .map((x,i)=>`<tr><td>${medal[i]||i+1}</td><td>${esc(x.n)}</td><td>${x.s}</td><td>${x.t} s</td><td>${esc(chal(x))}</td></tr>`).join("");
+}
+function addCodes(){
+ const t=T[lang];let ok=0,bad=0,dup=0;
+ $("rk-in").value.split(/\s+/).filter(Boolean).forEach(k=>{const e=readCode(k);
+  if(!e)bad++;else if(RANK.some(x=>x.k===k))dup++;else{RANK.push({...e,k});ok++}});
+ saveRank();renderRank();$("rk-in").value="";
+ $("rk-msg").textContent=`${ok} ${t.gOk}`+(bad?` · ${bad} ${t.gBad}`:"")+(dup?` · ${dup} ${t.gDup}`:"");
+}
+function clearRank(){if(confirm(T[lang].gSure)){RANK=[];saveRank();renderRank()}}
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.closest&&e.target.closest("#g-body"))submitQ(false)});
+$("g-code").value=rnd().toString(36).slice(2,6).toUpperCase();
+showTab("p");
+
+/* ===== ACCESIBILIDAD, SONIDO Y FEEDBACK ===== */
+let A11={fs:1,th:"",snd:true,say:false,ad:false},AC=null;
+try{Object.assign(A11,JSON.parse(localStorage.getItem("atom-a11y")))}catch(e){}
+const LAB=k=>({z:"Z",a:"A",p:"p⁺",n:"n⁰",e:"e⁻",c:T[lang].cols[7]})[k];
+function a11yUI(){
+ const t=T[lang];
+ $("a-th").innerHTML=`<option value="">${t.thN}</option><option value="hcd">${t.thD}</option><option value="hcl">${t.thL}</option>`;$("a-th").value=A11.th;
+ $("fs-v").textContent=Math.round(A11.fs*100)+" %";
+ $("fs-m").setAttribute("aria-label",t.fsm);$("fs-p").setAttribute("aria-label",t.fsp);$("a-th").setAttribute("aria-label",t.th);
+ $("a-snd").textContent=`${A11.snd?"🔊":"🔇"} ${t.snd}: ${A11.snd?t.on:t.off}`;
+ $("a-say").textContent=`${A11.say?"🗣️":"🤫"} ${t.say}: ${A11.say?t.on:t.off}`;
+ $("a-ad").checked=!!A11.ad;
+}
+function applyA11(){
+ const r=document.documentElement;r.style.setProperty("--fs",A11.fs);
+ if(A11.th)r.dataset.theme=A11.th;else delete r.dataset.theme;
+ try{localStorage.setItem("atom-a11y",JSON.stringify(A11))}catch(e){}
+ a11yUI();
+}
+function sizeStep(d){const L=[1,1.25,1.5,1.75,2];A11.fs=L[Math.max(0,Math.min(L.length-1,L.indexOf(A11.fs)+d))];A11.ad=false;applyA11()}
+function setTheme(v){A11.th=v;A11.ad=false;applyA11()}
+function toggle(k){A11[k]=!A11[k];if(k==="snd"&&A11.snd)beep(true);applyA11()}
+function adapted(on){
+ A11.ad=on;A11.fs=on?1.5:1;A11.th=on?"hcd":"";A11.snd=true;
+ $("pAd").checked=on;$("g-extra").checked=on;applyA11();
+}
+function beep(ok){
+ if(!A11.snd)return;
+ try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t0=AC.currentTime;
+  (ok?[[660,0],[880,.13]]:[[220,0],[165,.18]]).forEach(([f,dt])=>{
+   const o=AC.createOscillator(),g=AC.createGain();o.type=ok?"sine":"sawtooth";o.frequency.value=f;
+   g.gain.setValueAtTime(.0001,t0+dt);g.gain.exponentialRampToValueAtTime(.2,t0+dt+.03);g.gain.exponentialRampToValueAtTime(.0001,t0+dt+.3);
+   o.connect(g);g.connect(AC.destination);o.start(t0+dt);o.stop(t0+dt+.35)});
+ }catch(e){}
+}
+function say(txt,force){
+ if(!(A11.say||force)||!window.speechSynthesis)return;
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang=lang==="es"?"es-ES":"ca-ES";u.rate=.9;speechSynthesis.speak(u)}catch(e){}
+}
+function why(d,k,full){
+ const t=T[lang],c=fmtC(d.c);
+ if(!full)return k==="z"?t.hz[zKey(d)]:k==="p"?t.hp[pKey(d)]:t.h[k];
+ const Z={p:`Z = p⁺ = ${d.p}`,an:`Z = A − n⁰ = ${d.a} − ${d.n} = ${d.z}`,e:`Z = p⁺ = e⁻ + ${t.cg} = ${d.e} + (${c}) = ${d.z}`};
+ const P={z:`p⁺ = Z = ${d.z}`,e:`p⁺ = e⁻ + ${t.cg} = ${d.e} + (${c}) = ${d.p}`,an:`p⁺ = Z = A − n⁰ = ${d.a} − ${d.n} = ${d.p}`};
+ return{z:Z[zKey(d)],p:P[pKey(d)],a:`A = Z + n⁰ = ${d.z} + ${d.n} = ${d.a}`,n:`n⁰ = A − Z = ${d.a} − ${d.z} = ${d.n}`,
+  e:`e⁻ = p⁺ − ${t.cg} = ${d.p} − (${c}) = ${d.e}`,c:`${t.cg} = p⁺ − e⁻ = ${d.p} − ${d.e} = ${c}`}[k];
+}
+// Cómo se deduce Z (o p⁺) con los datos que sí se dan: nunca hace falta la tabla periódica
+const zKey=d=>d.show.includes("p")?"p":d.show.includes("a")&&d.show.includes("n")?"an":"e";
+const pKey=d=>d.show.includes("z")?"z":d.show.includes("e")?"e":"an";
+const sc=c=>{const w=T[lang].sw;return c>0?`${w.p} ${c}`:c<0?`${w.m} ${-c}`:w.z};
+// Texto pensado para la voz: sin símbolos (A, Z, p⁺, −, =), solo palabras
+function sayWhy(d,k,full){
+ const t=T[lang],w=t.sw,sl=t.sl,cs=sc(d.c);
+ if(!full)return`${sl[k]}: ${k==="z"?t.shz[zKey(d)]:k==="p"?t.shp[pKey(d)]:t.sh[k]}`;
+ const Z={p:`${d.z}, ${w.eqp}`,an:`${d.a} ${w.m} ${d.n}, ${w.eq} ${d.z}`,e:`${d.e} ${w.p} ${w.cg}, ${w.that} ${cs}, ${w.eq} ${d.z}`};
+ const P={z:`${d.z}, ${w.same}`,e:`${d.e} ${w.p} ${w.cg}, ${w.that} ${cs}, ${w.eq} ${d.p}`,an:`${d.a} ${w.m} ${d.n}, ${w.eq} ${d.p}`};
+ return{z:`${sl.z}: ${Z[zKey(d)]}`,p:`${sl.p}: ${P[pKey(d)]}`,a:`${sl.a}: ${d.z} ${w.p} ${d.n}, ${w.eq} ${d.a}`,n:`${sl.n}: ${d.a} ${w.m} ${d.z}, ${w.eq} ${d.n}`,
+  e:`${sl.e}: ${d.p} ${w.m} ${w.cg}, ${w.that} ${cs}, ${w.eq} ${d.e}`,c:`${sl.c}: ${d.p} ${w.m} ${d.e}, ${w.eq} ${cs}`}[k];
+}
+function explain(d,items,full){
+ const t=T[lang],box=$("explain");
+ if(!items.length){box.innerHTML="";return""}
+ const li=items.map(({k,v})=>`<li><b>${LAB(k)}</b>${full?"":` — ${t.yours}: ${v===""?t.blank:esc(v)}`}<br>${why(d,k,full)}</li>`).join("");
+ const ec=items.some(i=>i.k==="e"||i.k==="c"),ion=d.c>0?0:d.c<0?1:2;
+ box.innerHTML=`<h3>${full?t.how:t.fix}</h3><ul>${li}</ul>${ec?`<p>${[t.hc,t.ha,t.hn][ion]}</p>`:""}`;
+ return[full?t.how:t.fix,...items.map(i=>sayWhy(d,i.k,full)),...(ec?[[t.shc,t.sha,t.shn][ion]]:[])].map(x=>x.replace(/[.\s]+$/,"")).join(". ")+".";
+}
+function readEx(game){
+ const d=game?G.data[G.i]:cur;if(!d)return;
+ const t=T[lang],K=["z","a","p","n","e","c"];
+ const ion=d.c>0?`${t.sIc} ${d.c}`:d.c<0?`${t.sIa} ${-d.c}`:t.sIn;
+ const given=K.filter(k=>d.show.includes(k)).map(k=>`${t.sl[k]} ${d[k]}`).join(", ");
+ const ask=K.filter(k=>!d.show.includes(k)).map(k=>t.sl[k]).join(", ");
+ say(`${d.nm[lang==="es"?0:1]}. ${ion}. ${t.sData}: ${given}. ${t.sCalc}: ${ask}.`,true);
+}
+
+applyA11();
+buildTypes();
+newExercise();
+</script>
+</body>
+</html>
